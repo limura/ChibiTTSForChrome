@@ -6,13 +6,14 @@ import catalog from '../node_modules/chibi-runtime/js/catalog.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const [mode, extensionPath] = process.argv.slice(2);
-if (mode && (mode !== '--tabspeech' || !extensionPath)) {
-  throw new Error('使用法: node scripts/build.mjs [--tabspeech <拡張ルート>]');
+const products = { '--tabspeech': 'TabSpeech', '--captionspeaker': 'CaptionSpeaker' };
+if (mode && (!products[mode] || !extensionPath)) {
+  throw new Error('使用法: node scripts/build.mjs [--tabspeech | --captionspeaker <拡張ルート>]');
 }
 const extension = mode ? resolve(extensionPath) : undefined;
 if (extension) {
   const manifest = JSON.parse(await readFile(join(extension, 'manifest.json'), 'utf8'));
-  if (manifest.name !== 'TabSpeech') throw new Error('TabSpeech の拡張ルートを指定してください。');
+  if (manifest.name !== products[mode]) throw new Error(`${products[mode]} の拡張ルートを指定してください。`);
 }
 const output = extension ? join(extension, 'chibi') : join(root, 'dist', 'extension');
 const runtime = join(root, 'node_modules', 'chibi-runtime');

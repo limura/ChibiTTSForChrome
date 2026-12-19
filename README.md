@@ -46,6 +46,17 @@ $env:CHIBI_HEADED = '1'
 node --test tests/tabspeech.test.mjs
 ```
 
+## CaptionSpeaker のブラウザーテスト
+
+Chrome 上で YouTube のプレイヤーと字幕レスポンスをテスト用データに置き換え、実際の字幕処理と音声再生を検証します。
+
+```powershell
+node scripts/build.mjs --captionspeaker ../CaptionSpeaker/CaptionSpeaker
+$env:CAPTIONSPEAKER_SOURCE = (Resolve-Path ../CaptionSpeaker).Path
+$env:CHIBI_HEADED = '1'
+node --test tests/captionspeaker.test.mjs
+```
+
 ## 上流資材
 
 ChibiTTSForChrome のソースは [MIT ライセンス](LICENSE.txt)です。ランタイムの chibi-runtime 0.1.0 と開発用の Playwright は Apache-2.0 です。ビルドには本プロジェクトの LICENSE.txt と、ランタイムの npm パッケージに含まれる LICENSE をコピーします。
