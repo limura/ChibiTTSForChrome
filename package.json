@@ -1,0 +1,17 @@
+{
+  "name": "chibi-tts-for-chrome",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/extension.test.mjs tests/text-chunks.test.mjs"
+  },
+  "dependencies": {
+    "chibi-runtime": "0.1.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

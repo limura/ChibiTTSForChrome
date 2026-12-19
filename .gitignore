@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.model-cache/
+/ChibiTTSForChrome-HANDOFF.md
+*.gguf
+*.safetensors

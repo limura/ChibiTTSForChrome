@@ -1,0 +1,22 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body { margin: 0; }
+main { box-sizing: border-box; width: min(100vw, 28rem); min-width: 19rem; padding: 1rem; }
+h1 { font-size: 1.25rem; margin: 0 0 1rem; }
+label { display: block; margin: 0.75rem 0 0.25rem; }
+textarea { box-sizing: border-box; width: 100%; }
+textarea, select, button { font: inherit; padding: 0.4rem; }
+.controls { display: flex; gap: 0.5rem; margin: 1rem 0; }
+output { display: block; overflow-wrap: anywhere; }
+select { max-width: 100%; }
+h2 { font-size: 1.1rem; }
+h3 { font-size: 0.95rem; overflow-wrap: anywhere; }
+section, article, fieldset { margin-top: 0.85rem; }
+section { border-top: 1px solid GrayText; }
+fieldset { min-width: 0; }
+fieldset input[type="text"] { box-sizing: border-box; width: 100%; font: inherit; }
+fieldset .controls { margin-bottom: 0.25rem; }
+.hint { font-size: 0.85rem; }
