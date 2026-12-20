@@ -35,7 +35,7 @@ CHIBI_FILES = (
         "playback", "resolve-voice", "synthesis-worker", "text-chunks",
     )],
     *[f"runtime/js/{module}" for module in (
-        "catalog.mjs", "fetch.mjs", "frontend.js", "load.mjs", "tts.mjs", "yomi.mjs",
+        "catalog.mjs", "fetch.mjs", "frontend.js", "layer1.mjs", "load.mjs", "tts.mjs", "yomi.mjs",
     )],
     *[f"runtime/dist/{model}/web/{variant}/chibi_{model}{suffix}"
       for model in ("tts", "yomi") for variant in ("simd", "relaxed")

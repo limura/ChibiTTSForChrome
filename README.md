@@ -70,10 +70,10 @@ ZIP は各拡張のリポジトリ直下に `<拡張名>-<manifest のバージ�
 
 ## 上流資材
 
-ChibiTTSForChrome のソースは [MIT ライセンス](LICENSE.txt)です。ランタイムの chibi-runtime 0.1.0 と開発用の Playwright は Apache-2.0 です。ビルドには本プロジェクトの LICENSE.txt と、ランタイムの npm パッケージに含まれる LICENSE をコピーします。
+ChibiTTSForChrome のソースは [MIT ライセンス](LICENSE.txt)です。ランタイムの chibi-runtime 0.2.0 と開発用の Playwright は Apache-2.0 です。ビルドには本プロジェクトの LICENSE.txt と、ランタイムの npm パッケージに含まれる LICENSE をコピーします。
 
 標準モデルと辞書は下記の固定リビジョンからビルド時に取得します。各モデルカードに従い、標準モデルと yomi の辞書 `words.tsv` には Apache-2.0 が適用されます。モデルと依存パッケージの実体、ブラウザー、生成済みの拡張はソースリポジトリの管理対象外です。追加 GGUF は手元のファイルを検証に使います。
 
 - [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime)
-- [chibi-tts 標準モデルのモデルカード](https://huggingface.co/simulacra-inc/chibi-tts/blob/dbf18c4be44f3f77beb3187d861aacb60336462f/README.md)
+- [chibi-tts 標準モデルのモデルカード](https://huggingface.co/simulacra-inc/chibi-tts/blob/f1d97065f3bd87586e2af41aef24e9acc8569c95/README.md)
 - [chibi-yomi 標準モデルと辞書のモデルカード](https://huggingface.co/simulacra-inc/chibi-yomi/blob/d76d99c3c193db5bdd3086cb1723e80fb70749fd/README.md)
