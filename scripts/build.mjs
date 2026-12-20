@@ -17,6 +17,7 @@ if (extension) {
 }
 const output = extension ? join(extension, 'chibi') : join(root, 'dist', 'extension');
 const runtime = join(root, 'node_modules', 'chibi-runtime');
+const { version: runtimeVersion } = JSON.parse(await readFile(join(runtime, 'package.json'), 'utf8'));
 
 function matches(bytes, file) {
   return bytes.length === file.size &&
@@ -62,6 +63,20 @@ await cp(join(root, 'src'), join(output, 'src'), { recursive: true });
 await cp(join(root, 'LICENSE.txt'), join(output, 'LICENSE.txt'));
 await mkdir(join(output, 'runtime'), { recursive: true });
 await cp(join(runtime, 'LICENSE'), join(output, 'runtime', 'LICENSE'));
+const notices = [
+  'ChibiTTSForChrome — MIT (LICENSE.txt)',
+  `chibi-runtime ${runtimeVersion} — Apache-2.0 (runtime/LICENSE)`,
+  'https://github.com/simulacra-inc/chibi-runtime',
+  'The runtime acknowledges GGUF (ggml), wasm-bindgen and serde_json.',
+  '',
+  'Bundled standard models and dictionary — Apache-2.0 (runtime/LICENSE)',
+  ...catalog.models.filter(model => ['chibi-tts', 'chibi-yomi'].includes(model.name)).map(model =>
+    `https://huggingface.co/${model.repository}/blob/${model.revision}/README.md`),
+  'The chibi-tts model card credits Aratako’s Irodori-TTS and Muhammed Nazeem’s tiny-voca.',
+  'The chibi-yomi model card credits Haqumei for readings and accents.',
+  '',
+];
+await writeFile(join(output, 'THIRD_PARTY_NOTICES.txt'), notices.join('\n'));
 await cp(join(runtime, 'js'), join(output, 'runtime', 'js'), { recursive: true });
 for (const crate of ['tts', 'yomi']) {
   await cp(join(runtime, 'dist', crate, 'web'), join(output, 'runtime', 'dist', crate, 'web'), {

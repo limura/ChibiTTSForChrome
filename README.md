@@ -57,11 +57,22 @@ $env:CHIBI_HEADED = '1'
 node --test tests/captionspeaker.test.mjs
 ```
 
+## 配布用 ZIP
+
+共通ライブラリ側で `npm ci` を実行した後、拡張のリポジトリを指定します。Python 3 と Node.js が必要です。
+
+```powershell
+python scripts/package-extension.py ../TabSpeech
+python scripts/package-extension.py ../CaptionSpeaker
+```
+
+ZIP は各拡張のリポジトリ直下に `<拡張名>-<manifest のバージョン>.zip` として生成されます。各ビルドで標準モデルと辞書をカタログの SHA-256 と照合します。ZIP には `manifest.json` を直下に置き、拡張本体、TTS・yomi の実行資材、標準モデル、辞書、ライセンスと帰属表示を含めます。ファイル順・日時・属性・テキストの改行を固定し、同じ内容から同一の ZIP を再生成します。出力先を変える場合は `--output` を指定できます。
+
 ## 上流資材
 
 ChibiTTSForChrome のソースは [MIT ライセンス](LICENSE.txt)です。ランタイムの chibi-runtime 0.1.0 と開発用の Playwright は Apache-2.0 です。ビルドには本プロジェクトの LICENSE.txt と、ランタイムの npm パッケージに含まれる LICENSE をコピーします。
 
-標準モデルと辞書は下記の固定リビジョンからビルド時に取得します。各モデルカードに従い、標準モデルと yomi の辞書 `words.tsv` には Apache-2.0 が適用されます。モデルと依存パッケージの実体、ブラウザー、生成済みの拡張はソースリポジトリの管理対象外です。追加 GGUF は手元のファイルを検証に使います。このビルドはローカル検証用です。
+標準モデルと辞書は下記の固定リビジョンからビルド時に取得します。各モデルカードに従い、標準モデルと yomi の辞書 `words.tsv` には Apache-2.0 が適用されます。モデルと依存パッケージの実体、ブラウザー、生成済みの拡張はソースリポジトリの管理対象外です。追加 GGUF は手元のファイルを検証に使います。
 
 - [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime)
 - [chibi-tts 標準モデルのモデルカード](https://huggingface.co/simulacra-inc/chibi-tts/blob/dbf18c4be44f3f77beb3187d861aacb60336462f/README.md)
