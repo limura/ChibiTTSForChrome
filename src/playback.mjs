@@ -20,10 +20,7 @@ function pcmWave(audio, sampleRate) {
 
 export class Playback {
   #worker;
-  #context;
   #audio;
-  #analyser;
-  #gain;
   #request = 0;
   #modelId;
   #pending;
@@ -65,12 +62,8 @@ export class Playback {
       default:
         throw new Error('不明な操作です。');
     }
-    const samples = new Float32Array(this.#analyser?.fftSize ?? 0);
-    this.#analyser?.getFloatTimeDomainData(samples);
-    const signalPeak = this.#paused ? 0 : samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0);
     return {
       ...this.#status, ...(this.#paused && { state: 'paused' }),
-      signalPeak, contextState: this.#context?.state,
     };
   }
 
@@ -123,18 +116,12 @@ export class Playback {
     this.#stop('idle');
     const id = this.#request;
     this.#status = { state: 'synthesizing' };
-    if (!this.#context) {
-      this.#context = new AudioContext();
+    if (!this.#audio) {
       this.#audio = new Audio();
       this.#audio.preservesPitch = true;
-      this.#gain = this.#context.createGain();
-      this.#analyser = this.#context.createAnalyser();
-      this.#context.createMediaElementSource(this.#audio).connect(this.#gain);
-      this.#gain.connect(this.#analyser);
-      this.#analyser.connect(this.#context.destination);
     }
     const volume = Number(options.volume ?? 1);
-    this.#gain.gain.value = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
+    options.volume = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
     const rate = Number(options.rate ?? 1);
     options.rate = Number.isFinite(rate) && rate > 0 ? Math.min(10, rate) : 1;
     this.#run(id, options).catch(error => {
@@ -158,7 +145,7 @@ export class Playback {
       if (result.error) throw new Error(result.error);
       const next = chunks.next();
       if (!next.done) pending = this.#synthesize(next.value, options);
-      await this.#play(id, result, chunk.value, options.rate, options.onBoundary);
+      await this.#play(id, result, chunk.value, options);
       if (id !== this.#request) return;
       chunk = next;
     }
@@ -166,20 +153,20 @@ export class Playback {
     options.onEnd?.();
   }
 
-  async #play(id, { audio, sampleRate, synthesisMs }, { index, text }, rate, onBoundary) {
-    if (!audio.length || audio.some(sample => !Number.isFinite(sample))) {
-      throw new Error('音声サンプルが空か無効です。');
-    }
-    while (id === this.#request) {
-      if (this.#paused) {
-        await new Promise(resolve => { this.#releasePause = resolve; });
-        this.#releasePause = undefined;
-      } else {
-        await this.#context.resume();
-        if (!this.#paused) break;
-      }
+  async #play(id, { audio, sampleRate, synthesisMs }, { index, text }, { rate, volume, onBoundary }) {
+    if (!audio.length) throw new Error('音声サンプルが空か無効です。');
+    while (this.#paused && id === this.#request) {
+      await new Promise(resolve => { this.#releasePause = resolve; });
+      this.#releasePause = undefined;
     }
     if (id !== this.#request) return;
+    // Worker から所有権を受け取った PCM に音量を適用する。
+    let pcmPeak = 0;
+    for (let i = 0; i < audio.length; i++) {
+      if (!Number.isFinite(audio[i])) throw new Error('音声サンプルが空か無効です。');
+      audio[i] *= volume;
+      pcmPeak = Math.max(pcmPeak, Math.abs(audio[i]));
+    }
     const player = this.#audio;
     const url = URL.createObjectURL(pcmWave(audio, sampleRate));
     const pcmDuration = audio.length / sampleRate;
@@ -207,7 +194,7 @@ export class Playback {
         if (this.#paused) return;
         player.onplaying = null;
         this.#status = {
-          state: 'playing', sampleRate, duration: pcmDuration / player.playbackRate, pcmDuration,
+          state: 'playing', sampleRate, duration: pcmDuration / player.playbackRate, pcmDuration, pcmPeak,
           playbackRate: player.playbackRate, preservesPitch: player.preservesPitch, synthesisMs, charIndex: index,
         };
         if (onBoundary) {

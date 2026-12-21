@@ -63,11 +63,10 @@ test('MV3 オフラインで標準音声を再生し、合成中と再生中に�
   const started = performance.now();
 
   await page.getByRole('button', { name: '読み上げ' }).click();
-  const mio = await waitFor(read, value => value.state === 'playing' && value.signalPeak > 0.001);
-  assert.equal(mio.contextState, 'running');
+  const mio = await waitFor(read, value => value.state === 'playing' && value.pcmPeak > 0.001);
   assert.equal(mio.sampleRate, 24_000);
   assert.ok(mio.duration > 0);
-  t.diagnostic(`mio: ${JSON.stringify({ ...mio, firstSignalMs: Math.round(performance.now() - started) })}`);
+  t.diagnostic(`mio: ${JSON.stringify({ ...mio, firstPlayingMs: Math.round(performance.now() - started) })}`);
   await waitFor(read, value => value.state === 'ended');
 
   await page.locator('#voice').selectOption('yamato');
@@ -75,21 +74,40 @@ test('MV3 オフラインで標準音声を再生し、合成中と再生中に�
   await page.getByRole('button', { name: '読み上げ' }).click();
   await waitFor(read, value => value.state === 'synthesizing');
   await page.getByRole('button', { name: '停止' }).click();
-  const cancelled = await waitFor(read, value => value.state === 'stopped' && value.signalPeak === 0);
+  const cancelled = await waitFor(read, value => value.state === 'stopped');
   assert.equal(cancelled.previousState, 'synthesizing');
   await delay(500);
   assert.equal((await read()).state, 'stopped');
 
   await page.locator('#text').fill('こんにちは。今日はいい天気ですね。'.repeat(4));
   await page.getByRole('button', { name: '読み上げ' }).click();
-  const yamato = await waitFor(read, value => value.state === 'playing' && value.signalPeak > 0.001);
+  const yamato = await waitFor(read, value => value.state === 'playing' && value.pcmPeak > 0.001);
   t.diagnostic(`yamato: ${JSON.stringify(yamato)}`);
   await page.getByRole('button', { name: '停止' }).click();
-  const stopped = await waitFor(read, value => value.state === 'stopped' && value.signalPeak === 0);
+  const stopped = await waitFor(read, value => value.state === 'stopped');
   assert.equal(stopped.previousState, 'playing');
   await delay(500);
   assert.equal((await read()).state, 'stopped');
-  assert.equal((await read()).signalPeak, 0);
+  assert.equal((await read()).pcmPeak, undefined);
+});
+
+test('3倍速の再生で PCM に音量を適用する', async t => {
+  const { page, read } = await openExtension(t);
+  const text = 'こんにちは。今日はいい天気ですね。';
+  const peaks = [];
+  for (const volume of [1, 0.5, 0]) {
+    await page.evaluate(({ text, volume }) => chrome.runtime.sendMessage({
+      target: 'background', type: 'speak', text, voice: 'mio', rate: 3, volume,
+    }), { text, volume });
+    const playing = await waitFor(read, value => value.state === 'playing');
+    assert.equal(playing.playbackRate, 3);
+    assert.equal(playing.preservesPitch, true);
+    peaks.push(playing.pcmPeak);
+    await waitFor(read, value => value.state === 'ended');
+  }
+  assert.ok(peaks[0] > 0.001);
+  assert.ok(Math.abs(peaks[1] - peaks[0] * 0.5) < 0.00001);
+  assert.equal(peaks[2], 0);
 });
 
 const modelRoot = process.env.CHIBI_TEST_MODELS;
@@ -133,12 +151,12 @@ test('Int4／Int8 の4モデル、12話者、再読み込み後の保存', {
   for (const { file, model } of modelPaths) {
     for (const voice of await model.locator('fieldset').all()) {
       await voice.getByRole('button', { name: '試聴' }).click();
-      const playing = await waitFor(read, value => value.state === 'playing' && value.signalPeak > 0.001);
+      const playing = await waitFor(read, value => value.state === 'playing' && value.pcmPeak > 0.001);
       assert.equal(playing.sampleRate, 24_000);
       assert.ok(playing.duration > 0);
       t.diagnostic(`${file} / ${await voice.locator('legend').textContent()}: ${playing.duration.toFixed(2)} 秒 / ${Math.round(playing.synthesisMs)} ms`);
       await page.getByRole('button', { name: '停止', exact: true }).click();
-      await waitFor(read, value => value.state === 'stopped' && value.signalPeak === 0);
+      await waitFor(read, value => value.state === 'stopped');
     }
   }
 
@@ -159,19 +177,19 @@ test('Int4／Int8 の4モデル、12話者、再読み込み後の保存', {
   assert.equal(await selector.locator('option').count(), 14);
   assert.equal(await selector.inputValue(), '');
   await voice.getByRole('button', { name: '試聴' }).click();
-  await waitFor(read, value => value.state === 'playing' && value.signalPeak > 0.001);
+  await waitFor(read, value => value.state === 'playing' && value.pcmPeak > 0.001);
   await voice.getByRole('button', { name: '表示する' }).click();
   await waitFor(feedback, text => text === '話者を再表示しました。');
   await page.reload();
   await waitFor(() => selector.locator('option').count(), count => count === 15);
   assert.equal(await selector.inputValue(), voiceId);
   await page.getByRole('button', { name: '読み上げ' }).click();
-  await waitFor(read, value => value.state === 'playing' && value.signalPeak > 0.001);
+  await waitFor(read, value => value.state === 'playing' && value.pcmPeak > 0.001);
 
   page.once('dialog', dialog => dialog.accept());
   await first.model.getByRole('button', { name: 'モデルを削除' }).click();
   await waitFor(feedback, text => text === 'モデルを削除しました。');
-  await waitFor(read, value => value.state === 'stopped' && value.signalPeak === 0);
+  await waitFor(read, value => value.state === 'stopped');
   await page.reload();
   await waitFor(() => selector.locator('option').count(), count => count === 12);
   assert.equal(await page.locator('article').count(), 3);
@@ -187,5 +205,5 @@ test('Int4／Int8 の4モデル、12話者、再読み込み後の保存', {
   const restored = reopened.page.locator('article').filter({ hasText: 'chibi-tts-sasayaki-int8.gguf' });
   await restored.locator('fieldset').filter({ has: reopened.page.getByText('sasayaki', { exact: true }) })
     .getByRole('button', { name: '試聴' }).click();
-  await waitFor(reopened.read, value => value.state === 'playing' && value.signalPeak > 0.001);
+  await waitFor(reopened.read, value => value.state === 'playing' && value.pcmPeak > 0.001);
 });

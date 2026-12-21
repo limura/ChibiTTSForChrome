@@ -105,7 +105,7 @@ test('TabSpeech の設定でエンジンを切り替え、長文の進行・中�
     const samples = await until(async () => {
       const status = await preview('status');
       if (status?.error) throw new Error(status.error);
-      return status?.state === 'playing' && status.signalPeak > 0.001 && status;
+      return status?.state === 'playing' && status.pcmPeak > 0.001 && status;
     }, '設定画面の試聴から音声信号を取得できませんでした。');
     assert.equal(samples.sampleRate, 24_000);
     assert.equal(samples.preservesPitch, true);
@@ -124,7 +124,7 @@ test('TabSpeech の設定でエンジンを切り替え、長文の進行・中�
   const original = await until(async () => {
     const status = await preview('status');
     if (status?.error) throw new Error(status.error);
-    return status?.state === 'playing' && status.signalPeak > 0.001 && status;
+    return status?.state === 'playing' && status.pcmPeak > 0.001 && status;
   }, 'モデル管理の試聴から音声信号を取得できませんでした。');
   assert.equal(original.playbackRate, 1);
   assert.equal(original.preservesPitch, true);

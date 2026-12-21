@@ -78,7 +78,7 @@ test('CaptionSpeaker の実ブラウザーで順番再生・割り込み・従�
   const sample = await until(async () => {
     const state = await preview('status');
     if (state?.error) throw new Error(state.error);
-    return state?.state === 'playing' && state.signalPeak > 0 && state;
+    return state?.state === 'playing' && state.pcmPeak > 0 && state;
   }, '設定画面の音声信号がありません。');
   assert.equal(sample.playbackRate, 1.5);
   assert.equal(sample.preservesPitch, true);
