@@ -1,6 +1,6 @@
 import { listModels } from './model-store.mjs';
 
-export function mountChibiOptions({ storage, send }) {
+export function mountChibiOptions({ storage, send, supportsPlayback = Boolean(chrome.offscreen && chrome.runtime.getContexts) }) {
   const form = document.querySelector('#chibiSettings');
   const engine = document.querySelector('#speechEngine');
   const voices = document.querySelector('#chibiVoice');
@@ -65,7 +65,7 @@ export function mountChibiOptions({ storage, send }) {
   }
 
   async function init() {
-    if (!chrome.offscreen || !chrome.runtime.getContexts) return;
+    if (!supportsPlayback) return;
     const settings = await storage.get(['speechEngine', 'chibiVoice']);
     engine.value = settings.speechEngine === 'chibi' ? 'chibi' : 'webSpeech';
     chosenVoice = settings.chibiVoice ?? 'mio';
