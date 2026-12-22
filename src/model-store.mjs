@@ -77,3 +77,15 @@ export async function deleteModel(id) {
     tx.objectStore('files').delete(id);
   });
 }
+
+export async function updateModel(id, mutate) {
+  let model;
+  await write(['models'], async tx => {
+    const store=tx.objectStore('models');
+    model=await resultOf(store.get(id));
+    if(!model) throw new Error('モデルが見つかりません。');
+    mutate(model);
+    store.put(model);
+  });
+  return model;
+}

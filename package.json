@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/extension.test.mjs tests/text-chunks.test.mjs tests/options-compatibility.test.mjs tests/lexibit.test.mjs"
+    "test": "node --test tests/extension.test.mjs tests/text-chunks.test.mjs tests/options-compatibility.test.mjs tests/lexibit.test.mjs tests/catalog.test.mjs tests/voice-options.test.mjs"
   },
   "dependencies": {
     "chibi-runtime": "0.2.0"

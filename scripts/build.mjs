@@ -139,4 +139,9 @@ if (hasLexibit) {
     '',
   ].join('\n'));
 }
+const endpoint = process.env.CHIBI_CATALOG_TEST_URL || 'https://limura.github.io/NovelSpeaker-VoiceCatalog/catalog.json';
+const development = Boolean(process.env.CHIBI_CATALOG_TEST_URL);
+const {catalogEndpoint} = await import('../src/catalog.mjs');
+catalogEndpoint(endpoint,development);
+await writeFile(join(output,'catalog-config.mjs'), 'export const endpoint = '+JSON.stringify(endpoint)+';\nexport const development = '+development+';\n');
 console.log(output);

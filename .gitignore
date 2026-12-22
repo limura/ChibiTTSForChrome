@@ -4,3 +4,6 @@ dist/
 /ChibiTTSForChrome-HANDOFF.md
 *.gguf
 *.safetensors
+
+__pycache__/
+*.pyc

@@ -77,3 +77,13 @@ ChibiTTSForChrome のソースは [MIT ライセンス](LICENSE.txt)です。ラ
 - [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime)
 - [chibi-tts 標準モデルのモデルカード](https://huggingface.co/simulacra-inc/chibi-tts/blob/f1d97065f3bd87586e2af41aef24e9acc8569c95/README.md)
 - [chibi-yomi 標準モデルと辞書のモデルカード](https://huggingface.co/simulacra-inc/chibi-yomi/blob/d76d99c3c193db5bdd3086cb1723e80fb70749fd/README.md)
+
+### ことせかい音声カタログ
+
+両拡張の「chibi-tts の声を管理」から利用できます。カタログ取得・試聴・ライセンス確認・個別モデルの取得はユーザー操作で行います。通常は固定の HTTPS カタログを使用します。取得時はサイズ・SHA-256・GGUFの話者IDを検証し、カタログ指定の話者だけを表示します。GGUFを手動で取り込む場合には全話者を選べます。取得済み声やライセンスは各端末の IndexedDB に保存し、設定同期でモデル本体を自動取得することはありません。
+
+公開カタログは CORS に対応しているため、Chrome の必須ホスト権限を追加せずに取得します。Safari 用パッケージは実機確認済みのカタログホスト権限を追加します。
+
+非公開カタログの動作確認は ZIP の生成時だけ `CHIBI_CATALOG_TEST_URL=http://<private-ip>:<port>/catalog.json` を指定できます。プライベートLANアドレスまたはlocalhostのみ受理し、テスト用のhost permissionは生成ZIPだけに追加します。リリース時には必ず環境変数を外して通常のビルドを作り直してください。既存の署名済みSafariプロジェクトへ同期する場合も同じ環境変数を引き継ぎます。
+
+実際のカタログでの検証: `CHIBI_CATALOG_FIXTURE=/path/to/site node --test tests/catalog.test.mjs`。テスト用 ZIP を展開した拡張のルートを `CATALOG_EXTENSION_ROOT` に指定すると実ブラウザの取り込み・発話テストも行います。

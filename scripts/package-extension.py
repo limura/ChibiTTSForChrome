@@ -2,6 +2,9 @@
 
 import argparse
 import json
+import os
+import posixpath
+from urllib.parse import urlsplit
 from pathlib import Path
 import re
 import subprocess
@@ -29,10 +32,10 @@ PRODUCT_FILES = {
 
 CHIBI_FILES = (
     "index.html", "index.mjs", "style.css", "transport.mjs", "LICENSE.txt",
-    "THIRD_PARTY_NOTICES.txt", "runtime/LICENSE", "lexibit-enabled.mjs",
+    "THIRD_PARTY_NOTICES.txt", "runtime/LICENSE", "lexibit-enabled.mjs", "catalog-config.mjs",
     *[f"src/{module}.mjs" for module in (
         "gguf", "import-model", "model-store", "options-panel",
-        "playback", "resolve-voice", "synthesis-worker", "text-chunks",
+        "playback", "resolve-voice", "synthesis-worker", "text-chunks", "catalog", "catalog-panel", "voice-options",
     )],
     *[f"runtime/js/{module}" for module in (
         "catalog.mjs", "fetch.mjs", "frontend.js", "layer1.mjs", "load.mjs", "tts.mjs", "yomi.mjs",
@@ -71,9 +74,28 @@ def make_zip(repo, output_directory):
         )
     })
     paths["LICENSE.txt"] = repo / "LICENSE.txt"
+    # 公開カタログは CORS に対応しているため、Chromeの必須ホスト権限を増やさない。
+    test_url = os.environ.get("CHIBI_CATALOG_TEST_URL")
+    if test_url:
+        host_permissions = manifest.setdefault("host_permissions", [])
+        parsed = urlsplit(test_url)
+        # build.mjs has already validated this override as a private LAN endpoint.
+        test_permission = f"{parsed.scheme}://{parsed.hostname}/*"
+        if test_permission not in host_permissions:
+            host_permissions.append(test_permission)
     for source in paths.values():
         if not source.is_file():
             raise FileNotFoundError(f"配布に必要なファイルがありません: {source}")
+
+    # 共通chibi資材のローカルESモジュール参照が欠落すると実機で読み込みに失敗する。
+    imports = re.compile(r'''(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)["'](\.{1,2}/[^"']+)["']''')
+    for name, source in paths.items():
+        if source.suffix not in (".js", ".mjs"):
+            continue
+        for relative in imports.findall(source.read_text(encoding="utf-8")):
+            target_module = posixpath.normpath(posixpath.join(posixpath.dirname(name), relative))
+            if target_module.startswith("chibi/") and not target_module.startswith("chibi/safari/") and target_module.endswith((".js", ".mjs")) and target_module not in paths:
+                raise FileNotFoundError(f"配布物にモジュールがありません: {name} -> {target_module}")
 
     output_directory.mkdir(parents=True, exist_ok=True)
     target = output_directory / f"{product}-{version}.zip"
@@ -82,7 +104,7 @@ def make_zip(repo, output_directory):
     try:
         with ZipFile(temporary, "w") as archive:
             for name, source in sorted(paths.items()):
-                data = source.read_bytes()
+                data = (json.dumps(manifest, ensure_ascii=False, indent=2)+"\n").encode("utf-8") if name == "manifest.json" else source.read_bytes()
                 if source.suffix not in {".gguf", ".wasm", ".png", ".tsv"}:
                     data = data.replace(b"\r\n", b"\n")
                 # 日時・属性・順序を固定し、圧縮ライブラリの差も避ける。

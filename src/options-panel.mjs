@@ -1,4 +1,5 @@
 import { listModels } from './model-store.mjs';
+import { voiceOptions } from './voice-options.mjs';
 
 export function mountChibiOptions({ storage, send, supportsPlayback = Boolean(chrome.offscreen && chrome.runtime.getContexts) }) {
   const form = document.querySelector('#chibiSettings');
@@ -19,17 +20,8 @@ export function mountChibiOptions({ storage, send, supportsPlayback = Boolean(ch
 
   async function refreshVoices() {
     const models = await listModels();
-    voices.replaceChildren(
-      new Option(message('ChibiVoiceMissing'), ''),
-      new Option('mio', 'mio'),
-      new Option('yamato', 'yamato'),
-    );
-    for (const model of models) {
-      for (const voice of model.voices) {
-        if (voice.hidden) continue;
-        voices.add(new Option(`${voice.displayName} — ${model.fileName} [${model.id.slice(0, 8)}]`, voice.id));
-      }
-    }
+    voices.replaceChildren(new Option(message('ChibiVoiceMissing'), ''),
+      ...voiceOptions(models).map(({id,label}) => new Option(label,id)));
     voices.value = chosenVoice;
     if (voices.selectedIndex < 0) voices.value = '';
   }

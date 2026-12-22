@@ -20,3 +20,16 @@ fieldset { min-width: 0; }
 fieldset input[type="text"] { box-sizing: border-box; width: 100%; font: inherit; }
 fieldset .controls { margin-bottom: 0.25rem; }
 .hint { font-size: 0.85rem; }
+
+#catalog-license-text, details pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; }
+#catalog-preview { max-width:100%; }
+
+#catalog-entries:disabled { color: GrayText; opacity: 0.65; }
+
+/* One compact row per model; undisclosed controls do not take up space. */
+#models article { margin-top: 0.45rem; border: 1px solid GrayText; border-radius: 0.35rem; }
+.model-toggle > summary { cursor: pointer; padding: 0.65rem; overflow-wrap: anywhere; }
+.model-toggle > summary h3 { display: inline; margin: 0; }
+.model-toggle > summary .hint { display: block; margin-inline-start: 1.05rem; }
+.model-details { padding: 0 0.65rem 0.65rem; }
+.model-details .controls { flex-wrap: wrap; }

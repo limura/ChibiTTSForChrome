@@ -18,6 +18,25 @@
     <button id="stop" type="button">停止</button>
   </div>
   <output id="status" role="status">待機中</output>
+  <section aria-labelledby="catalog-heading">
+    <h2 id="catalog-heading">chibi-tts 音声カタログ</h2>
+    <p class="hint">ことせかいの音声カタログから、必要な声だけ取得できます。</p>
+    <p><a id="catalog-website" href="https://limura.github.io/NovelSpeaker-VoiceCatalog/?engine=chibi-tts" target="_blank" rel="noopener noreferrer">音声カタログをWebページで聴き比べる(別タブ)</a></p>
+    <button id="catalog-load" type="button">カタログを取得</button>
+    <label for="catalog-entries">話者</label>
+    <select id="catalog-entries" disabled><option value="">カタログを取得する必要があります</option></select>
+    <p id="catalog-description"></p>
+    <button id="catalog-listen" type="button" disabled>試聴音声を取得</button>
+    <audio id="catalog-preview" controls hidden></audio>
+    <p id="catalog-terms"></p>
+    <div id="catalog-license" hidden>
+      <button id="catalog-show-license" type="button">ライセンス・出典を確認</button>
+      <pre id="catalog-license-text" hidden></pre>
+      <button id="catalog-import" type="button" disabled>同意して声を取得</button>
+    </div>
+    <button id="catalog-cancel" type="button" hidden>中止</button>
+    <output id="catalog-status" role="status"></output>
+  </section>
   <section aria-labelledby="model-heading">
     <h2 id="model-heading">モデル管理</h2>
     <label for="model-file">chibi-tts モデルを取り込む</label>

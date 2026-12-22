@@ -35,7 +35,7 @@ self.onmessage = async ({ data: { id, text, voice, modelId, buffer } }) => {
           JSON.stringify(model.voices) !== JSON.stringify(header.voices)) {
         throw new Error('モデル内の話者情報を確認できませんでした。');
       }
-      const { audio } = model.speak('こんにちは。', { voice: 0 });
+      const { audio } = model.speak('こんにちは。', { voice: voice ?? 0 });
       if (!audio.length || audio.some(sample => !Number.isFinite(sample))) {
         throw new Error('モデルから有効な音声を生成できませんでした。');
       }
