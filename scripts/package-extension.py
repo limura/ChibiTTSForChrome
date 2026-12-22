@@ -61,16 +61,15 @@ def make_zip(repo, output_directory):
     subprocess.run(["node", str(builder), "--" + product.lower(), str(extension)], check=True)
     paths = {name: extension / name for name in (*COMMON_FILES, *PRODUCT_FILES[product])}
     paths.update({f"chibi/{name}": extension / "chibi" / name for name in CHIBI_FILES})
-    if product == "CaptionSpeaker":
-        paths.update({
-            f"chibi/{name}": extension / "chibi" / name
-            for name in (
-                "src/lexibit-data.mjs", "src/lexibit-store.mjs",
-                "src/lexibit-reader.mjs", "src/lexibit-options.mjs",
-                "lexibit/lexibit.mjs", "lexibit/bridge.mjs", "lexibit/lexibit.wasm",
-                "lexibit/LICENSE", "lexibit/NOTICE.txt", "lexibit/ATTRIBUTION.txt",
-            )
-        })
+    paths.update({
+        f"chibi/{name}": extension / "chibi" / name
+        for name in (
+            "src/lexibit-data.mjs", "src/lexibit-store.mjs",
+            "src/lexibit-reader.mjs", "src/lexibit-options.mjs",
+            "lexibit/lexibit.mjs", "lexibit/bridge.mjs", "lexibit/lexibit.wasm",
+            "lexibit/LICENSE", "lexibit/NOTICE.txt", "lexibit/ATTRIBUTION.txt",
+        )
+    })
     paths["LICENSE.txt"] = repo / "LICENSE.txt"
     for source in paths.values():
         if not source.is_file():

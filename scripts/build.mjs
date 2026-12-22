@@ -84,7 +84,7 @@ for (const crate of ['tts', 'yomi']) {
   });
 }
 // 実行コードだけをビルド時に固定する。CC BY-SAの辞書・重みは設定画面から取得する。
-const hasLexibit = mode === '--captionspeaker';
+const hasLexibit = Boolean(extension);
 await writeFile(join(output, 'lexibit-enabled.mjs'), 'export const lexibitEnabled = ' + hasLexibit + ';\n');
 if (hasLexibit) {
   const lexibit = join(output, 'lexibit');

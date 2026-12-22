@@ -90,6 +90,8 @@ test('TabSpeech の設定でエンジンを切り替え、長文の進行・中�
   assert.equal(settings.url(), `${origin}/options.html`);
   await shortcuts.close();
   await settings.locator('#speechEngine').selectOption('chibi');
+  await settings.locator('#lexibitDownload').waitFor({timeout:3000});
+  assert.match(await settings.locator('#lexibitDownload').textContent(),/LexiBit-Yomi/);
   assert.equal(await settings.locator('#browserSpeakerFields').isVisible(), false);
   assert.equal(await settings.locator('#browserPitchFields').isVisible(), false);
   assert.equal(await settings.locator('#chibiVoiceFields').isVisible(), true);
@@ -116,6 +118,42 @@ test('TabSpeech の設定でエンジンを切り替え、長文の進行・中�
     await preview('stop');
   }
   assert.equal(durations[0], durations[1]);
+  if (process.env.TABSPEECH_TEST_LEXIBIT_DOWNLOAD === '1') {
+    await settings.locator('#testText').fill('ケーキの1/4を食べた。');
+    const previewLength = async () => {
+      await settings.locator('#voiceSelectorTest').click();
+      const pcm = await until(async () => {
+        const status = await preview('status');
+        if (status?.error) throw new Error(status.error);
+        return status?.state === 'playing' && status.pcmDuration;
+      }, '分数の試聴音声を生成できませんでした。');
+      await preview('stop');
+      return pcm;
+    };
+    const chibiPcm = await previewLength();
+    let downloads = 0;
+    settings.on('request', request => {
+      if (request.url().startsWith('https://huggingface.co/sizumita/lexibit-yomi/resolve/')) downloads++;
+    });
+    assert.equal(downloads, 0);
+    await settings.locator('#lexibitDownload').click();
+    await settings.locator('#lexibitEnabled').waitFor({timeout:45000});
+    assert.equal(downloads, 2);
+    assert.equal(await settings.locator('#lexibitEnabled').isChecked(), true);
+    const lexibitPcm = await previewLength();
+    assert.ok(lexibitPcm < chibiPcm);
+    await context.setOffline(true);
+    await settings.locator('#lexibitEnabled').uncheck();
+    await until(() => settings.locator('#lexibitEnabled').isEnabled(), '切り替えを保存できませんでした。');
+    assert.equal(await previewLength(), chibiPcm);
+    await settings.locator('#lexibitEnabled').check();
+    await until(() => settings.locator('#lexibitEnabled').isEnabled(), '切り替えを保存できませんでした。');
+    assert.equal(await previewLength(), lexibitPcm);
+    await context.setOffline(false);
+    await settings.locator('#lexibitRemove').click();
+    await settings.locator('#lexibitDownload').waitFor();
+  }
+
   const manager = await context.newPage();
   await manager.goto(`${origin}/chibi/index.html`);
   await manager.locator('#voice').selectOption('yamato');
