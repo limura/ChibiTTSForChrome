@@ -1,3 +1,4 @@
+import { lexibitEnabled } from '../lexibit-enabled.mjs';
 import { load } from '../runtime/js/tts.mjs';
 import { load as loadReader } from '../runtime/js/yomi.mjs';
 import { inspectGguf } from './gguf.mjs';
@@ -9,13 +10,18 @@ let reader;
 let activeModelId;
 
 async function activate(modelId, buffer) {
-  if (speaker && activeModelId === modelId) return speaker;
-  reader ??= await loadReader('chibi-yomi', { base, cache: false });
+  const preferred = lexibitEnabled && !buffer
+    ? await (await import('./lexibit-reader.mjs')).activeLexibitReader() : undefined;
+  const selected = preferred ?? (reader ??= await loadReader('chibi-yomi', { base, cache: false }));
+  if (speaker && activeModelId === modelId && !buffer) {
+    speaker.reader = selected;
+    return speaker;
+  }
   const model = buffer ?? (modelId ? await getModelFile(modelId) : 'chibi-tts');
   if (!model) throw new Error('指定のモデルは削除されています。');
   speaker?.synthesizer.free();
   speaker = undefined;
-  speaker = await load(model, { base, cache: false, reader });
+  speaker = await load(model, { base, cache: false, reader:selected });
   activeModelId = modelId;
   return speaker;
 }

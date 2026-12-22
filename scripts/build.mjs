@@ -83,4 +83,60 @@ for (const crate of ['tts', 'yomi']) {
     recursive: true,
   });
 }
+// 実行コードだけをビルド時に固定する。CC BY-SAの辞書・重みは設定画面から取得する。
+const hasLexibit = mode === '--captionspeaker';
+await writeFile(join(output, 'lexibit-enabled.mjs'), 'export const lexibitEnabled = ' + hasLexibit + ';\n');
+if (hasLexibit) {
+  const lexibit = join(output, 'lexibit');
+  await mkdir(lexibit, {recursive:true});
+  const source = 'https://huggingface.co/sizumita/lexibit-yomi';
+  const revision = 'ac6cfde9934783454336e2fcd4140cc0d0b019bf';
+  const vendor = [
+  [
+    "LICENSE",
+    "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  ],
+  [
+    "NOTICE.txt",
+    "a11ccb2f0d598e4166121964e7eee32058f0657668c7644facc0166676eaf586"
+  ],
+  [
+    "lexibit-runtime/lexibit.mjs",
+    "65a1eb514ba03f1db1b14e09f8dfaf82d52bf7c0785617fdfe78f6258677a2aa"
+  ],
+  [
+    "lexibit-runtime/bridge.mjs",
+    "fdfe74143c2256a7f882392e6d695a803620e91bae6cd3db952b802aa39cbad3"
+  ],
+  [
+    "lexibit-runtime/lexibit.wasm",
+    "70bb3bb8e526f3fb2e4c643b13543754a0c5e1f62a1eefa33c50b41290b457a7"
+  ]
+];
+  for (const [file,sha256] of vendor) {
+    const cache = join(root, '.model-cache', sha256);
+    const valid = bytes => bytes && bytes.length <= 1_000_000 &&
+      createHash('sha256').update(bytes).digest('hex') === sha256;
+    let bytes = await readFile(cache).catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    if (!valid(bytes)) {
+      const response = await fetch(source + '/resolve/' + revision + '/' + file,
+        {signal:AbortSignal.timeout(30_000)});
+      if (!response.ok) throw new Error('LexiBit HTTP ' + response.status);
+      bytes = Buffer.from(await response.arrayBuffer());
+      if (!valid(bytes)) throw new Error('Invalid LexiBit code or license hash: ' + file);
+      await writeFile(cache, bytes);
+    }
+    await writeFile(join(lexibit, file.split('/').at(-1)), bytes);
+  }
+  await writeFile(join(lexibit, 'ATTRIBUTION.txt'), [
+    'LexiBit-Yomi Fast — sizumita', source + '/tree/' + revision,
+    'ランタイム・変換コード: Apache License 2.0 (LICENSE)',
+    '別途取得する圧縮辞書・モデル重み: CC BY-SA 4.0 (原版・変更なし)',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+    '第三者データの表示とライセンス: NOTICE.txt',
+    '',
+  ].join('\n'));
+}
 console.log(output);
