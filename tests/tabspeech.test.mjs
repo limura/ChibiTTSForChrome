@@ -217,6 +217,28 @@ test('TabSpeech の設定でエンジンを切り替え、長文の進行・中�
     '複数区間の読み上げが自然終了しませんでした。');
   assert.ok((await offsets()).some(index => index > 0));
 
+  // chibi-yomi が文頭のアを落とす実例。失敗した文と記号列を挟んでも後続文へ進む。
+  const troublesome = 'RDIMMでは14.4GT/s以上を狙うことになっている。';
+  const marks = 'ー ……。 '.repeat(40);
+  const following = '続きも読み上げます。';
+  const rescueText = troublesome + marks + following;
+  await content.locator('p').evaluate((paragraph, text) => {
+    paragraph.textContent = text;
+    getSelection().removeAllRanges();
+  }, rescueText);
+  await settings.evaluate(() => { window.speechMessages = []; });
+  await clickPopup('SpeechButton');
+  await until(async () => {
+    const all = await messages();
+    const failure = all.find(event => event.type === 'ChibiSpeechError');
+    if (failure) throw new Error(failure.error);
+    return all.some(event => event.type === 'EndSpeech' && event.engine === 'chibi');
+  }, '失敗する文の次まで読み上げが続きませんでした。',30000);
+  const recoveredOffsets = await offsets();
+  assert.ok(recoveredOffsets.some(index => index < troublesome.length));
+  assert.ok(recoveredOffsets.some(index => index >= troublesome.length + marks.length));
+  t.diagnostic('RDIMMを含む文と記号列の後の文まで到達: '+recoveredOffsets.at(-1));
+
   await settings.bringToFront();
   await settings.locator('#speechEngine').selectOption('webSpeech');
   await settings.locator('#rate').evaluate(input => { input.value = '1.5'; });

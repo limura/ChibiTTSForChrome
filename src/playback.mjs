@@ -30,10 +30,10 @@ export class Playback {
   #releasePause;
   #status = { state: 'idle' };
 
-  async handle({ type, text, voice, modelId, rate, volume, stream, onBoundary, onEnd, onError }) {
+  async handle({ type, text, voice, modelId, rate, volume, stream, recover, allowEmpty, onBoundary, onEnd, onError }) {
     switch (type) {
       case 'speak':
-        this.#speak({ text, voice, modelId, rate, volume, stream, onBoundary, onEnd, onError });
+        this.#speak({ text, voice, modelId, rate, volume, stream, recover, allowEmpty, onBoundary, onEnd, onError });
         break;
       case 'stop':
         this.#stop('stopped');
@@ -106,7 +106,7 @@ export class Playback {
     return new Promise(resolve => {
       this.#pending = { id, resolve };
       this.#worker.postMessage({
-        id, text: chunk.text, voice: options.voice, modelId: options.modelId,
+        id, text: chunk.text, voice: options.voice, modelId: options.modelId, recover: options.recover,
       });
     });
   }
@@ -134,9 +134,18 @@ export class Playback {
 
   async #run(id, options) {
     const chunks = options.stream
-      ? splitText(options.text)
+      ? splitText(options.text,120,{skipUnpronounceable:options.recover})
       : [{ text: options.text.trim(), index: 0 }][Symbol.iterator]();
     let chunk = chunks.next();
+    if (chunk.done) {
+      if (options.recover && options.allowEmpty) {
+        this.#status = { state: 'ended' };
+        options.onEnd?.();
+        return;
+      }
+      throw new Error('chibi-tts reads Japanese sentences only.');
+    }
+    let played = false;
     let pending = this.#synthesize(chunk.value, options);
     while (!chunk.done) {
       this.#status = { state: 'synthesizing' };
@@ -147,19 +156,22 @@ export class Playback {
       if (!next.done) pending = this.#synthesize(next.value, options);
       await this.#play(id, result, chunk.value, options);
       if (id !== this.#request) return;
+      if (!result.skipped) played = true;
       chunk = next;
     }
+    if (!played && !(options.recover && options.allowEmpty)) throw new Error('chibi-tts reads Japanese sentences only.');
     this.#status = { ...this.#status, state: 'ended' };
     options.onEnd?.();
   }
 
-  async #play(id, { audio, sampleRate, synthesisMs }, { index, text }, { rate, volume, onBoundary }) {
-    if (!audio.length) throw new Error('音声サンプルが空か無効です。');
+  async #play(id, { audio, sampleRate, synthesisMs, skipped }, { index, text }, { rate, volume, onBoundary }) {
+    if (!skipped && !audio.length) throw new Error('音声サンプルが空か無効です。');
     while (this.#paused && id === this.#request) {
       await new Promise(resolve => { this.#releasePause = resolve; });
       this.#releasePause = undefined;
     }
     if (id !== this.#request) return;
+    if (skipped === true && !audio.length) return;
     // Worker から所有権を受け取った PCM に音量を適用する。
     let pcmPeak = 0;
     for (let i = 0; i < audio.length; i++) {

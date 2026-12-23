@@ -1,5 +1,7 @@
 import { lexibitEnabled } from '../lexibit-enabled.mjs';
-import { load } from '../runtime/js/tts.mjs';
+import { load, limitPeak } from '../runtime/js/tts.mjs';
+import { finished, sentences } from '../runtime/js/frontend.js';
+import { recoverUtterances } from './speech-recovery.mjs';
 import { load as loadReader } from '../runtime/js/yomi.mjs';
 import { inspectGguf } from './gguf.mjs';
 import { getModelFile } from './model-store.mjs';
@@ -26,7 +28,23 @@ async function activate(modelId, buffer) {
   return speaker;
 }
 
-self.onmessage = async ({ data: { id, text, voice, modelId, buffer } }) => {
+function speakWithRecovery(speaker, text, voice) {
+  const chunks=[];
+  // 通常の文分割・音素変換は upstream Speaker.speak と同じ。
+  for (const sentence of sentences(finished(text))) {
+    const utterances = recoverUtterances(sentence, (part, depth) =>
+      speaker.utterances(depth ? finished(part) : part));
+    for (const utterance of utterances) chunks.push(speaker.synthesize(utterance,{voice,speed:1}));
+  }
+  if (!chunks.length) return {audio:new Float32Array(0),sampleRate:speaker.sampleRate,skipped:true};
+  const audio=new Float32Array(chunks.reduce((n,chunk)=>n+chunk.length,0));
+  let offset=0;
+  for (const chunk of chunks) {audio.set(chunk,offset);offset+=chunk.length;}
+  limitPeak(audio);
+  return {audio,sampleRate:speaker.sampleRate};
+}
+
+self.onmessage = async ({ data: { id, text, voice, modelId, buffer, recover } }) => {
   try {
     if (buffer) {
       const header = inspectGguf(buffer);
@@ -44,8 +62,9 @@ self.onmessage = async ({ data: { id, text, voice, modelId, buffer } }) => {
     }
     await activate(modelId);
     const started = performance.now();
-    const { audio, sampleRate } = speaker.speak(text, { voice, speed: 1 });
-    self.postMessage({ id, audio, sampleRate, synthesisMs: performance.now() - started }, [audio.buffer]);
+    const { audio, sampleRate, skipped } = recover
+      ? speakWithRecovery(speaker,text,voice) : speaker.speak(text, { voice, speed: 1 });
+    self.postMessage({ id, audio, sampleRate, skipped, synthesisMs: performance.now() - started }, [audio.buffer]);
   } catch (error) {
     self.postMessage({ id, error: error.message });
   }

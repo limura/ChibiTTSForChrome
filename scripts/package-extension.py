@@ -35,7 +35,7 @@ CHIBI_FILES = (
     "THIRD_PARTY_NOTICES.txt", "runtime/LICENSE", "lexibit-enabled.mjs", "catalog-config.mjs",
     *[f"src/{module}.mjs" for module in (
         "gguf", "import-model", "model-store", "options-panel",
-        "playback", "resolve-voice", "synthesis-worker", "text-chunks", "catalog", "catalog-panel", "voice-options",
+        "playback", "resolve-voice", "synthesis-worker", "speech-recovery", "text-chunks", "catalog", "catalog-panel", "voice-options",
     )],
     *[f"runtime/js/{module}" for module in (
         "catalog.mjs", "fetch.mjs", "frontend.js", "layer1.mjs", "load.mjs", "tts.mjs", "yomi.mjs",

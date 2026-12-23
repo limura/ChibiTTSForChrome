@@ -97,7 +97,10 @@ test('CaptionSpeaker の実ブラウザーで順番再生・割り込み・従�
   const secondText = '別の動画の字幕です。'.repeat(3);
   const first = [[1, oldText], [2, secondLine], [3, thirdLine], [4, beforeSeekText],
     [10, directSeekText], [31, seekText], [32, interruptText]];
-  const second = [[1, secondText]];
+  const brokenReading = 'RDIMMでは14.4GT/s以上を狙うことになっている。';
+  const symbols = 'ー　ー　ー';
+  const following = '次の字幕を読み上げます。';
+  const second = [[1, secondText], [2, brokenReading], [3, symbols], [4, following]];
   const fixtureUrls = [];
   await context.route('https://www.youtube.com/**', async route => {
     const url = new URL(route.request().url());
@@ -231,8 +234,20 @@ test('CaptionSpeaker の実ブラウザーで順番再生・割り込み・従�
   await until(() => finished(interrupted), '動画切り替えで旧字幕が止まりませんでした。');
   const switched = await until(() => request(secondText), '新しい動画の字幕を取得できませんでした。');
   await until(() => started(switched), '新しい動画の字幕を再生できませんでした。');
+  await settings.evaluate(() => chrome.storage.sync.set({ isStopIfNewSpeech: 0 }));
+  await time(2);
+  const recovered = await until(() => request(brokenReading), '読み変換失敗の字幕が取得されませんでした。');
+  await until(() => started(recovered), 'RDIMM字幕の回復再生が始まりませんでした。');
+  await until(() => finished(recovered), 'RDIMM字幕が終了しませんでした。');
+  await time(3);
+  const skipped = await until(() => request(symbols), '記号字幕が取得されませんでした。');
+  await until(() => finished(skipped), '記号字幕がスキップされませんでした。');
+  assert.equal(await started(skipped),undefined);
+  await time(4);
+  const next = await until(() => request(following), '後続字幕が取得されませんでした。');
+  await until(() => started(next), '後続字幕の再生が始まりませんでした。');
   await setEnabled(false);
-  await until(() => finished(switched), '無効化で字幕を停止できませんでした。');
+  await until(() => finished(next), '無効化で字幕を停止できませんでした。');
   const afterStop = (await messages()).filter(e => e.state === 'playing').length;
   await delay(600);
   assert.equal((await messages()).filter(e => e.state === 'playing').length, afterStop);
